@@ -1,0 +1,569 @@
+\pdfsuppressptexinfo=-1
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\DisableLigatures[?,-]{encoding = *, family = tt*}
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\hypersetup{
+  pdftitle={An Improved Upper Bound for Convex Heptagons: ES(7) <= 75 via Pure-RUP LRAT Certificates},
+  pdfauthor={Brian Daley},
+  pdfsubject={Combinatorial Geometry},
+  pdfcreator={},
+  pdfproducer={}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ES}{\mathrm{ES}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Scup}{S_{\mathrm{cup}}}
+\newcommand{\Scap}{S_{\mathrm{cap}}}
+\newcommand{\Ecup}{E_{\mathrm{cup}}}
+\newcommand{\Ecap}{E_{\mathrm{cap}}}
+\newcommand{\Wfour}{W_4}
+\newcommand{\Wlow}{W_{\le 3}}
+
+\title{\textbf{An Improved Upper Bound for Convex Heptagons:\\
+$\ES(7) \le 75$ via Pure-RUP LRAT Certificates}}
+
+\author{Brian Daley\\
+\small Egra\\
+\small \texttt{brian@egra.ai}}
+
+\date{December 2, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $\ES(k)$ denote the Erd\H{o}s--Szekeres number: the least integer $N$ such that every set of $N$ points in $\R^2$ in general position (no three collinear) contains $k$ points in convex position. Building on the projective reduction of T\'oth and Valtr, the three-chain residual partition of Norin and Yuditsky, and the finite Ferrers down-set framework of Schroeder (September~19, 2026), who established $\ES(7) \le 81$ via $C_7 \le 49$ and $D_7 \le 30$, we prove the strengthened upper bound
+\[
+  \ES(7) \;\le\; 75,
+\]
+improving the standing upper bound by $6$ full points. The improvement arises from two finite exclusions combined within the exact decomposition $\ES(7) \le C_7 + D_7 + 2$:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{Sharp residual bound $D_7 = 26$:} We prove $D_7 \le 26$ (improving $D_7 \le 30$ by $4$ points), which matches the known $26$-point lower-bound construction of Schroeder and settles the exact value $D_7 = 26$. The proof uses a $41$-state mixed incoming/outgoing Ferrers encoding, heredity to exact size $|R| = 27$, a $3$-way second-point partition on the $16$ high-popcount right-root masks, and exact propositional binary splits forming complete $16/16$ partitions of $\{0,1\}^4$ on the three hardest subcases, yielding $99$ pure-RUP LRAT refutations.
+  \item \textbf{Central bound $C_7 \le 47$:} We prove $C_7 \le 47$ (improving $C_7 \le 49$ by $2$ points) by partitioning hypothetical $48$-point counterexamples into $7$ exhaustive parameter regimes covering both initial triple orientations (\texttt{cup} and \texttt{cap}). In the tightest exception regime ($u_0 = 2$), eliminating two boundary cases on both $S$ and its $180^\circ$ rotation $-S$ forces a complete prefix separation $\Scup < w_1 < w_2 < \Ecap$ that unlocks exact internal attainment and collapses all terminal-cup interleavings to $4$ patterns, yielding $306$ pure-RUP LRAT refutations.
+\end{enumerate}
+To eliminate all reliance on native-evaluation axioms (\texttt{native\_decide}), we also provide independent pure-RUP LRAT proofs of the prerequisites $M_7(5,6) \le 25$ ($2$ proofs) and Schroeder's Lemma~5.4(i)--(iii) ($3$ proofs). All $410$ unsatisfiability certificates ($1{,}094{,}507{,}976$ pure-RUP additions, $0$ RAT steps; full $820$-file CNF+LRAT corpus $68.37\,\mathrm{GB}$ compressed / $227.03\,\mathrm{GB}$ raw; LRAT-only $60.21\,\mathrm{GB}$ / $190.78\,\mathrm{GB}$) are verified by a hardened, zero-dependency ISO~C11 pure-RUP LRAT checker (\texttt{check\_lrat.c}). Arithmetic assembly, A/B/C/D parameter canonicalization, Ferrers universe counts, $6$-clause signotope equivalence, $5$-way C-b/D-b and $4$-pattern D-c enumerations, and $16/16$ Boolean-cube splits are independently formalized in standalone zero-import Lean~4.35.0 with zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}. The Erd\H{o}s--Szekeres conjecture $\ES(7) = 33$ (and $\ES(k) = 2^{k-2} + 1$ for $k \ge 7$) remains open ($33 \le \ES(7) \le 75$).
+\end{abstract}
+
+\section{Introduction and Statement of Results}\label{sec:intro}
+
+In their foundational 1935 paper~\cite{ErdosSzekeres1935}, Erd\H{o}s and Szekeres proved that for every integer $k \ge 3$ there exists a least integer $\ES(k)$ such that any $\ES(k)$ points in $\R^2$ in general position (no three collinear) contain the vertices of a convex $k$-gon. In 1961~\cite{ErdosSzekeres1961} they constructed $2^{k-2}$ points in general position avoiding a convex $k$-gon, establishing $\ES(k) \ge 2^{k-2} + 1$ and conjecturing equality for all $k \ge 3$. Exact values are known only for $k \le 6$: $\ES(3) = 3$, $\ES(4) = 5$, $\ES(5) = 9$, and $\ES(6) = 17$, the last settled by Szekeres and Peters~\cite{SzekeresPeters2006} (and later formalized by Mari\'c~\cite{Maric2019}).
+
+For general $k$, classical cup--cap refinements due to T\'oth and Valtr~\cite{TothValtr1998,TothValtr2005}, Norin and Yuditsky~\cite{NorinYuditsky2016}, and Nassajian Mojarrad and Vlachos~\cite{MojarradVlachos2016} gave the explicit bound
+\[
+  \ES(k) \;\le\; \binom{2k-5}{k-2} - \binom{2k-8}{k-3} + 2 \qquad (k \ge 6),
+\]
+which evaluates to $\ES(7) \le 113$. Asymptotically, Suk~\cite{Suk2017} broke the $4^k$ barrier by proving $\ES(k) = 2^{k + o(k)}$, Holmsen, Nassajian Mojarrad, Pach, and Tardos~\cite{HMPT2020} sharpened the exponent to $2^{k + O(\sqrt{k\log k})}$, and Hu, Shao, and Shen~\cite{HuShaoShen2026} recently improved it further to $2^{k + O(k^{1/3})}$; however, none of these asymptotic arguments yields an explicit improvement at $k = 7$.
+
+In parallel, SAT encodings of planar signotopes~\cite{FelsnerWeil2001,Scheucher2023} and certified LRAT proofs~\cite{CruzFilipe2017} transformed finite discrete geometry, culminating in Heule and Scheucher's resolution of the empty hexagon number~\cite{HeuleScheucher2024} and its Lean formalization by Subercaseaux et al.~\cite{Subercaseaux2024}. On September~19, 2026, Schroeder~\cite{Schroeder2026} combined the projective reduction of~\cite{TothValtr1998,TothValtr2005}, the three-chain residual transfer of~\cite{NorinYuditsky2016}, and finite Ferrers down-set encodings~\cite{MoshkovitzShapira2014,Baek2025,BaekBalko2026} to prove the landmark explicit bounds $\ES(7) \le 81$ and $\ES(8) \le 319$, alongside the exact Erd\H{o}s--Tuza--Valtr~\cite{ErdosTuzaValtr1996} value $M_7(5,6) = 25$.
+
+Let $M_k(a, b)$ denote the maximum size of a planar point set in general position with distinct $x$-coordinates avoiding a convex $k$-gon, an $a$-cap, and a $b$-cup. Put $C_7 := M_7(6, 6)$, and let $D_7$ denote the maximum size of a planar point set in general position with distinct $x$-coordinates avoiding:
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em,itemsep=1pt]
+  \item a $5$-cap,
+  \item a convex $7$-gon (in particular, a $7$-cup), and
+  \item a \emph{forbidden junction}: a point simultaneously ending a $5$-cup and starting a $4$-cap within the set.
+\end{enumerate}
+Schroeder~\cite{Schroeder2026} established the general decomposition $\ES(n) \le C_n + D_n + 2$ ($n \ge 6$), constructed an explicit $26$-point $D_7$-admissible set showing $D_7 \ge 26$, and proved $C_7 \le 49$ and $D_7 \le 30$ (hence $\ES(7) \le 49 + 30 + 2 = 81$) via Lean certificates relying on $19$ \texttt{native\_decide} checks for the heptagon bound.
+
+\begin{theorem}[Main Theorem]\label{thm:main}
+Every set of $75$ points in $\R^2$ in general position contains $7$ points in convex position. That is,
+\[
+  33 \;\le\; \ES(7) \;\le\; 75.
+\]
+\end{theorem}
+
+Theorem~\ref{thm:main} follows immediately from $\ES(7) \le C_7 + D_7 + 2$ (Theorem~\ref{thm:decomp}) together with the following two strengthened finite exclusions.
+
+\begin{theorem}[Central Bound]\label{thm:c7}
+Every planar point set in general position with distinct $x$-coordinates avoiding a $6$-cup, a $6$-cap, and a convex $7$-gon has at most $47$ points; that is, $C_7 \le 47$.
+\end{theorem}
+
+\begin{theorem}[Sharp Residual Bound]\label{thm:d7}
+Every planar point set in general position with distinct $x$-coordinates avoiding a $5$-cap, a convex $7$-gon, and a $(5\text{-cup}, 4\text{-cap})$ junction has at most $26$ points. Combined with the $26$-point lower-bound construction of~\cite{Schroeder2026}, this determines the exact value
+\[
+  D_7 \;=\; 26.
+\]
+\end{theorem}
+
+\begin{proposition}[Standalone Pure-RUP Prerequisites]\label{prop:prereqs}
+Both $M_7(5,6) = M_7(6,5) = 25$ and Schroeder's population bounds \cite[Lemma~5.4(i)--(iii)]{Schroeder2026} admit independent pure-RUP LRAT certificates ($2$ and $3$ proofs respectively, with zero \texttt{native\_decide} dependencies).
+\end{proposition}
+
+\begin{table}[t]
+\centering
+\caption{Comparison between the prior standing heptagon bounds~\cite{Schroeder2026} and the present pure-RUP LRAT results. The Erd\H{o}s--Szekeres conjecture $\ES(7) = 33$ remains open.}
+\label{tab:comparison}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+Quantity & Lower Bound & Schroeder (2026) & Present Work (Pure-RUP) & Status \\
+\midrule
+$M_7(5,6) = M_7(6,5)$ & $25$~\cite{ErdosTuzaValtr1996} & $\le 25$ (\texttt{native\_decide}) & $\le 25$ ($2$ proofs) & Sharp ($=25$) \\
+$D_7$ & $26$~\cite{Schroeder2026} & $\le 30$ ($5$-pt transversal) & $\le 26$ ($99$ proofs) & \textbf{Sharp ($=26$, $-4$)} \\
+$C_7 = M_7(6,6)$ & $30$~\cite{ErdosTuzaValtr1996} & $\le 49$ & $\le 47$ ($306$ proofs) & \textbf{Improved ($-2$)} \\
+$\ES(7)$ & $33$~\cite{ErdosSzekeres1961} & $\le 81$ & $\mathbf{\le 75}$ ($410$ proofs) & \textbf{Improved ($-6$; open)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:comparison} summarizes the quantitative gains. Because $D_7 = 26$ is now completely sharp, any further reduction within the $C_7 + D_7 + 2$ framework must come either from lowering $C_7 \le 47$ toward its $30$-point lower bound or from strengthening the global decomposition itself.
+
+\section{Preliminaries, Signotopes, and \texorpdfstring{$\ES(7) \le C_7 + D_7 + 2$}{ES(7) <= C7 + D7 + 2}}\label{sec:prelim}
+
+After applying a generic invertible shear $(x, y) \mapsto (x + ty, y)$ (only finitely many slopes $t$ align two points vertically), any finite general-position set $S \subset \R^2$ has strictly distinct $x$-coordinates while preserving convexity and collinearity. We write $p < q$ when $x(p) < x(q)$ and $m(p, q) := (y(q) - y(p))/(x(q) - x(p))$. For $p < q < r$, define the orientation predicate
+\[
+  \chi(p, q, r) \;=\; \mathrm{true} \iff m(p, q) < m(q, r) \iff \det\begin{pmatrix} x(q)-x(p) & x(r)-x(p) \\ y(q)-y(p) & y(r)-y(p) \end{pmatrix} > 0.
+\]
+A triple $(p, q, r)$ is a \emph{$3$-cup} if $\chi(p, q, r) = \mathrm{true}$ and a \emph{$3$-cap} if $\chi(p, q, r) = \mathrm{false}$. A sequence $p_1 < \dots < p_k$ is a \emph{$k$-cup} (resp.\ \emph{$k$-cap}) if every consecutive triple $(p_i, p_{i+1}, p_{i+2})$ is a $3$-cup (resp.\ $3$-cap). Because chord slopes are positive weighted averages of consecutive edge slopes, every subsequence of a cup (resp.\ cap) is a cup (resp.\ cap). A convex $7$-gon with leftmost vertex $s$ and rightmost vertex $t$ decomposes uniquely into a lower $a$-cup and upper $b$-cap sharing endpoints $(s, t)$ with $a, b \ge 2$ and $a + b = 9$. In particular:
+\begin{itemize}[leftmargin=2em,itemsep=1pt]
+  \item In a $\{6\text{-cup}, 6\text{-cap}\}$-free set, every convex $7$-gon is a $(5\text{-cup}, 4\text{-cap})$ or $(4\text{-cup}, 5\text{-cap})$ pair sharing $(s, t)$.
+  \item In a $\{5\text{-cap}, 7\text{-cup}\}$-free set, every convex $7$-gon is a $(5\text{-cup}, 4\text{-cap})$ or $(6\text{-cup}, 3\text{-cap})$ pair sharing $(s, t)$.
+\end{itemize}
+
+\begin{proposition}[Six-Clause Signotope Packet Equivalence]\label{prop:signotope}
+For any four points $p < q < r < s$ in general position in $\R^2$, let
+\[
+  (e_0, e_1, e_2, e_3) \;:=\; \bigl(\chi(p,q,r),\; \chi(p,q,s),\; \chi(p,r,s),\; \chi(q,r,s)\bigr) \in \{0,1\}^4.
+\]
+Then $(e_0, e_1, e_2, e_3)$ is monotone (has at most one sign change)~\cite{FelsnerWeil2001}. Moreover, over $\{0,1\}^4$, monotonicity is logically equivalent to the six ternary clauses forbidding $\{010, 101\}$ on the three subtriples $(e_0, e_1, e_2)$, $(e_1, e_2, e_3)$, and $(e_0, e_1, e_3)$:
+\[
+  (\neg a \vee b \vee \neg c) \;\wedge\; (a \vee \neg b \vee c)
+  \qquad \text{for } (a,b,c) \in \bigl\{(e_0,e_1,e_2),\; (e_1,e_2,e_3),\; (e_0,e_1,e_3)\bigr\}.
+\]
+\end{proposition}
+\begin{proof}
+By Felsner and Weil's $3$-signotope theorem~\cite{FelsnerWeil2001}, the triple-orientation map $\chi$ of any planar general-position point set with distinct $x$-coordinates is a $3$-signotope, meaning that every $4$-tuple $(e_0, e_1, e_2, e_3)$ is monotone (at most one sign change). Of the $16$ Boolean $4$-tuples, the $8$ monotone tuples $\{0000, 0001, 0011, 0111, 1111, 1110, 1100, 1000\}$ contain no alternating subtriple $010$ or $101$. Conversely, $(e_0,e_1,e_2)$ excludes $\{0100, 0101, 1010, 1011\}$, $(e_1,e_2,e_3)$ adds $\{0010, 1101\}$, and $(e_0,e_1,e_3)$ adds $\{0110, 1001\}$, eliminating all $8$ non-monotone tuples. (Verified exhaustively by Lean kernel reduction in \texttt{signotope\_six\_clauses\_exact}.)
+\end{proof}
+
+We also recall the exact self-contained geometric reduction from~\cite{TothValtr1998,NorinYuditsky2016,Schroeder2026}.
+
+\begin{proposition}[Projective Reduction~\cite{TothValtr1998,Schroeder2026}]\label{prop:proj}
+Let $Q_n$ be the maximum size of a planar general-position set with distinct $x$-coordinates avoiding an $(n-1)$-cap and a convex $n$-gon. Then $\ES(n) \le Q_n + 2$.
+\end{proposition}
+\begin{proof}
+Let $P \subset \R^2$ be an $n$-gon-free set in general position and pick a convex-hull vertex $o \in P$. After translation and rotation, $o = (0,0)$ and every $p \in P \setminus \{o\}$ has $y(p) > 0$. For sufficiently small $t > 0$, the projective map $T_t(x, y) = \bigl(\frac{x-t}{y+t^2}, \frac{1}{y+t^2}\bigr)$ has positive denominator on $\mathrm{conv}(P)$, preserves convex position and general position, sends $P \setminus \{o\}$ to bounded points with distinct limiting abscissae $x(p)/y(p)$ (distinct since no two points are collinear with $o$), and sends $o$ to $(-1/t, 1/t^2)$. For any two non-root images $(X_i, Y_i) < (X_j, Y_j)$,
+\[
+  \mathrm{orient}\bigl(T_t(o), T_t(p_i), T_t(p_j)\bigr) \;=\; \frac{X_j - X_i}{t^2} + \frac{Y_j - Y_i}{t} + X_i Y_j - Y_i X_j \;>\; 0
+\]
+for small $t > 0$. Hence $T_t(o)$ is leftmost and every triple $(T_t(o), T_t(p_i), T_t(p_j))$ is a $3$-cup. Deleting $T_t(o)$ leaves $P' = T_t(P \setminus \{o\})$ avoiding an $(n-1)$-cup (else prepending $T_t(o)$ gives an $n$-cup) and a convex $n$-gon. Vertical reflection $(x, y) \mapsto (x, -y)$ maps $P'$ to a set avoiding an $(n-1)$-cap and an $n$-gon, so $|P| - 1 = |P'| \le Q_n$, whence $|P| \le Q_n + 1$ and $\ES(n) \le Q_n + 2$.
+\end{proof}
+
+\begin{lemma}[Three-Chain Bridge~\cite{NorinYuditsky2016,Schroeder2026}]\label{lem:bridge}
+Let $n \ge 6$. Suppose a planar set in general position with distinct $x$-coordinates contains an $(n-2)$-cup $F$ ending at $s$, an $(n-1)$-cup $P$ from $s$ to $t$, and an $(n-2)$-cap $J$ starting with $(s, q)$ where $q \ne t$. Then $F \cup P \cup J$ contains an $(n-1)$-cap or a convex $n$-gon.
+\end{lemma}
+\begin{proof}
+Let $f$ be the penultimate point of $F$, let $(v, u, t)$ be the last three points of $P$, and put $J' = J \setminus \{s\}$. If $(f, s, q)$ is a cap, prepending $f$ to $J$ yields an $(n-1)$-cap. Otherwise $(F, q)$ is an $(n-1)$-cup with $m(f, s) < m(s, q)$.
+If $q < t$: when $t$ lies above $\overline{sq}$, $(F, q, t)$ is an $n$-cup; when $t$ lies below $\overline{sq}$, $q$ lies above chord $\overline{st}$ (hence outside the internal vertices of $P$, which lie below $\overline{st}$), so $P \cup (s, q, t)$ is a convex $n$-gon.
+If $q > t$: when $q$ lies above $\overline{ut}$, $(P, q)$ is an $n$-cup. Otherwise $q$ lies below $\overline{ut}$. If $t$ lies below $\overline{sq}$, then $(u, t, q)$ is a cap and $m(t, q) > m(s, q) > m(q, J_3)$, so $(u, t, J')$ is an $(n-1)$-cap. If $t$ lies above $\overline{sq}$ and $u$ lies above $\overline{sq}$, then $m(f, s) < m(s, q) < m(s, u) < m(u, t)$ makes $(F, u, t)$ an $n$-cup. Finally, when $t$ is above $\overline{sq}$ and $u$ is below $\overline{sq}$: if $q$ is above $\overline{vu}$, replacing $t$ by $q$ in $P$ gives an $(n-1)$-cup sharing $(s, q)$ with the $3$-cap $(s, t, q)$, forming a convex $n$-gon; if $q$ is below $\overline{vu}$, then $(v, u, q)$ is a cap and $m(u, q) > m(s, q) > m(q, J_3)$, making $(v, u, J')$ an $(n-1)$-cap.
+\end{proof}
+
+\begin{theorem}[Residual Transfer~\cite{Schroeder2026}]\label{thm:decomp}
+For every $n \ge 6$, $Q_n \le C_n + D_n$, and consequently
+\[
+  \ES(n) \;\le\; C_n + D_n + 2.
+\]
+\end{theorem}
+\begin{proof}
+Let $S$ avoid an $(n-1)$-cap and a convex $n$-gon ($|S| \ge 2$). For each $x \in S$, let $p(x) \in S \setminus \{x\}$ be the unique point minimizing the unoriented slope $m(x, p(x))$. Partition $S = U \sqcup L$ where $U = \{x : p(x) > x\}$ and $L = \{x : p(x) < x\}$. We claim $p(U) \subseteq L$ and $p(L) \subseteq U$: if $x < y = p(x) < z = p(y)$, then $m(y, z) < m(x, y)$ forces $m(x, z) < m(x, y)$ (chord slope lies strictly between $m(x, y)$ and $m(y, z)$), contradicting minimality of $p(x)$; the reversed argument shows $p(L) \subseteq U$. Hence every cap ending at $u \in U$ extends to $p(u) \in L$ (so $U$ avoids $(n-2)$-caps), and every cup starting at $\ell \in L$ extends left to $p(\ell) \in U$ (so $L$ avoids $(n-1)$-cups).
+
+Let $G \subseteq U$ be the set of points simultaneously ending an $(n-2)$-cup in $U$ and starting an $(n-3)$-cap in $U$. Put $H := L \cup G$ and $R := U \setminus G$. Since $R \subseteq U$, $R$ avoids $(n-2)$-caps, $n$-gons, and forbidden junctions (any junction in $R$ would occur in $U$), so $|R| \le D_n$. Suppose for contradiction that $H$ contains an $(n-1)$-cup $P$ from $s$ to $t$. If $s \in L$, prepending $p(s) \in U$ yields an $n$-cup. If $t \in G$, extending its $(n-3)$-cap in $U$ by one step via $p(\cdot)$ into $L$ yields an $(n-2)$-cap starting at $t$; comparing slopes at $t$ produces either an $n$-cup or an $(n-1)$-cap. Thus $s \in G$ and $t \in L$. Let $F \subseteq U$ be the $(n-2)$-cup ending at $s$, and let $J$ be the $(n-2)$-cap obtained by extending $s$'s outgoing $(n-3)$-cap in $U$ by one step into $L$. Its second vertex $q$ lies in $U$ (since $n - 3 \ge 3$), whereas $t \in L$, so $q \ne t$. Lemma~\ref{lem:bridge} then yields an $(n-1)$-cap or convex $n$-gon in $S$, a contradiction. Thus $|H| \le C_n$, so $|S| = |H| + |R| \le C_n + D_n$. Proposition~\ref{prop:proj} gives $\ES(n) \le C_n + D_n + 2$.
+\end{proof}
+
+\section{Standalone Pure-RUP Re-Certification of \texorpdfstring{$M_7(5,6) \le 25$}{M7(5,6) <= 25} and Lemma~5.4}\label{sec:prereqs}
+
+To ensure our proof of $\ES(7) \le 75$ is completely independent of \texttt{native\_decide}, we independently encode and certify $M_7(5,6) \le 25$ and all three population bounds of~\cite[Lemma~5.4]{Schroeder2026} with standalone pure-RUP LRAT proofs.
+
+\subsection{Incoming Ferrers Encoding for \texorpdfstring{$M_7(5,6) \le 25$}{M7(5,6) <= 25}}\label{subsec:m756}
+
+Let $S$ avoid a $5$-cap, a $6$-cup, and a convex $7$-gon. For $u < v$ in $S$, let $r(u, v) + 1 \in \{2,3,4,5\}$ and $b(u, v) + 1 \in \{2,3,4\}$ be the maximum cup and cap lengths in $S$ ending at edge $(u, v)$, and define the incoming Ferrers down-set
+\[
+  F(v) \;:=\; \downarrow\bigl\{\bigl(r(u,v),\, b(u,v)\bigr) : u < v\bigr\} \;\subseteq\; [4] \times [3].
+\]
+Each down-set is indexed by column heights $3 \ge h_1 \ge h_2 \ge h_3 \ge h_4 \ge 0$, giving $\binom{7}{3} = 35$ states. As observed in~\cite{MoshkovitzShapira2014,Schroeder2026}, for every $u < v$ we have $d(u, v) := (r(u,v), b(u,v)) \in F(v) \setminus F(u)$: if $d(u, v) \in F(u)$, some $t < u$ satisfies $d(t, u) \ge d(u, v)$ coordinatewise, and extending either a cup or cap across $(t, u, v)$ contradicts maximality of $d(u, v)$. Hence $v \mapsto F(v)$ is injective and strict inclusion $F(u) \subsetneq F(v)$ implies $u < v$.
+
+Our encoder \texttt{verifier/enc\_m756\_standalone.py} uses variables $A_i$ (state $i$ occupied), $O_{i,j}$ (chronological order extending strict inclusion), $G_{i,j} \leftrightarrow A_i \wedge A_j \wedge O_{i,j}$, pair-label one-hot indicators $L_{i,j,z}$ for $z \in \Delta(i,j) \subseteq F(j) \setminus F(i)$, and triple orientations $\chi_{\{i,j,k\}}$. The leftmost two points always occupy states $0 = (0,0,0,0)$ (with $\Delta(0,j) = \{(1,1)\}$) and $1 = (1,0,0,0)$ (with $\Delta(1,j) \subseteq \{(2,1), (1,2)\}$). Partitioning by the orientation of $(p_0, p_1, p_2)$ yields two exhaustive cases:
+\begin{itemize}[leftmargin=2em,itemsep=1pt]
+  \item \texttt{first=cup}: $p_2$ occupies $(1,1,0,0)$ with $0 < 1 < p_2 < \text{rest}$ and $\Delta(p_2, j) \subseteq \{r \le 3, b \le 2\}$;
+  \item \texttt{first=cap}: $p_2$ occupies $(2,0,0,0)$ with $0 < 1 < p_2 < \text{rest}$ and $\Delta(p_2, j) \subseteq \{r \le 2, b \le 3\}$.
+\end{itemize}
+Both subsets $(1,1,0,0)$ and $(2,0,0,0)$ contain only states $0$ and $1$ as strict subsets, so ordering $p_2$ immediately after $\{0,1\}$ is transitive and sound. The CNF encodes: (i) order transitivity, (ii) maximal-corner attainment for every active state $j \ge 1$, (iii) exact backward cup attainment ($r \ge 2$) and backward cap attainment ($b \ge 2$), (iv) monotone rank growth on valid triples, (v) common-endpoint $7$-gon exclusion forbidding a $(5\text{-cup}, 4\text{-cap})$ pair sharing $(s, t)$ (noting that in any $4$-cap $(s,a,b,t)$ inside a $5$-cap-free set, necessarily $b(a,b)=2$ and $b(b,t)=3$; and in any $5$-cup $(s,a,b,c,t)$, $r(c,t)=4$), (vi) the $6$-clause signotope packets of Proposition~\ref{prop:signotope}, and (vii) the Sinz sequential counter~\cite{Sinz2005} $\sum_{i=0}^{34} A_i \ge 26$. Both formulas are UNSAT with pure-RUP LRAT certificates (\texttt{m756\_26\_cup}: $980{,}966$ additions; \texttt{m756\_26\_cap}: $948{,}561$ additions; both \texttt{rat\_steps=0}), while $N=25$ is SAT for both branches and witnessed by the $25$-point core $K$ of $\mathrm{ETV}_{30}$. Thus $M_7(5,6) = M_7(6,5) = 25$.
+
+\subsection{Standalone Pure-RUP Proof of Lemma~5.4(i)--(iii)}\label{subsec:lemma54}
+
+Let $S$ be any planar general-position set with distinct $x$-coordinates avoiding a $6$-cup, a $6$-cap, and a convex $7$-gon. Write $\Scup, \Ecup, \Scap, \Ecap \subseteq S$ for the sets of points starting a $5$-cup, ending a $5$-cup, starting a $5$-cap, and ending a $5$-cap in $S$, respectively. Note immediately that $\Scup \cap \Ecap = \emptyset$: if $q \in \Scup \cap \Ecap$, take a $5$-cap ending with $(p, q)$ and a $5$-cup starting with $(q, b_1)$; then $m(p, q) > m(q, b_1)$ creates a $6$-cap while $m(p, q) < m(q, b_1)$ creates a $6$-cup. By vertical reflection, $\Scap \cap \Ecup = \emptyset$.
+
+\begin{lemma}[Population Bounds~\cite{Schroeder2026}]\label{lem:54}
+In any $\{6\text{-cup}, 6\text{-cap}, 7\text{-gon}\}$-free planar set $S$ with distinct $x$-coordinates:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em,itemsep=2pt]
+  \item $|\Scup \cap \Ecup| \le 13$ (at most $13$ points both end and start ambient $5$-cups).
+  \item If $K \subseteq S$ avoids $5$-cups and $5$-caps and $\max(K) \in \Scup$, then $|K| \le 19$.
+  \item Setting $N_0 := S \setminus (\Ecup \cup \Ecap)$ and $N_2 := \Ecup \cap \Ecap$, we have $\min(|N_0|, |N_2|) \le 16$.
+\end{enumerate}
+\end{lemma}
+
+Our encoder \texttt{verifier/enc\_lemma54\_standalone.py} certifies all three parts via pure-RUP LRAT:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em,itemsep=2pt]
+  \item Suppose $|\Scup \cap \Ecup| \ge 14$ and select $C' = \{c_1 < \dots < c_{14}\} \subseteq \Scup \cap \Ecup$. Prepending an ambient $5$-cup $(u_1, u_2, u_3, u_4, c_1)$ and appending an ambient $5$-cup $(c_{14}, v_1, v_2, v_3, v_4)$ gives $n = 22$ ordered points. For every $p \in C'$ and $q > p$ among these $22$ points, let $(a_1, a_2, a_3, a_4, p)$ be an ambient $5$-cup ending at $p$: then $(a_4, p, q)$ must be a $3$-cap (else a $6$-cup), so $(p, q)$ already ends an ambient $3$-cap (\texttt{cap\_ge[3, p, q]}). Moreover, no ambient $5$-cap can end at any $q \in C'$ (since $q \in \Scup$ and $\Scup \cap \Ecap = \emptyset$), and consequently no $4$-cap can lie inside $C'$ (its first vertex ends a $5$-cup, extending it left to an ambient $5$-cap ending at its last vertex in $C'$). Encoding these necessary conditions together with full $4$-point signotope axioms, monotone chain DP, and common-endpoint $7$-gon exclusion on $n = 22$ yields UNSAT (\texttt{lemma54\_i}: $6{,}399$ vars, $101{,}470$ clauses, $15{,}685$ RUP additions, \texttt{rat\_steps=0}).
+  \item Suppose $|K| \ge 20$ with $\max(K) \in \Scup$. Taking $20$ points of $K$ including $\max(K)$ and appending an ambient $5$-cup $(\max(K), v_1, v_2, v_3, v_4)$ yields $n = 24$ ordered points whose prefix $[0, 20)$ avoids $5$-cups and $5$-caps and whose ambient set avoids $6$-cups, $6$-caps, and $7$-gons. This fixed-order signotope CNF is UNSAT (\texttt{lemma54\_ii}: $8{,}864$ vars, $150{,}967$ clauses, $104{,}424$ RUP additions, \texttt{rat\_steps=0}).
+  \item Suppose $|N_0| \ge 17$ and $|N_2| \ge 17$. Under the ambient incoming Ferrers state $F_S(v) \subseteq [4] \times [4]$, points in $N_0$ correspond to the $\binom{6}{3} = 20$ states $(h_1, h_2, h_3, 0)$ with $3 \ge h_1 \ge h_2 \ge h_3 \ge 0$, while points in $N_2$ contain both $(4,1)$ and $(1,4)$ and hence correspond to the $20$ states $(4, 1+g_1, 1+g_2, 1+g_3)$ with $3 \ge g_1 \ge g_2 \ge g_3 \ge 0$, giving $40$ distinct states. Notice that vertical reflection $(x, y) \mapsto (x, -y)$ preserves $x$-order, general position, and $\{6\text{-cup}, 6\text{-cap}, 7\text{-gon}\}$-freeness while swapping cups and caps, thereby leaving \emph{both} $N_0$ and $N_2$ invariant setwise while toggling the orientation of the ambient first triple $(p_0, p_1, p_2)$ (all three of which lie in $N_0$). Hence, without loss of generality, $(p_0, p_1, p_2)$ is a $3$-cup. Imposing only subset-sound ambient constraints (strict-inclusion chronology, $0 < 1 < p_2 < \text{rest}$, directed differences $d(i,j) \in F_S(j) \setminus F_S(i)$, monotone rank growth, common-endpoint $7$-gon exclusion on selected chains, $4$-point signotope axioms, and $\sum_{N_0} A_i \ge 17$, $\sum_{N_2} A_i \ge 17$, with \emph{no} internal corner or backward attainment) yields UNSAT (\texttt{lemma54\_iii\_cup}: $70{,}858$ vars, $1{,}978{,}651$ clauses, $1{,}135{,}110$ RUP additions, \texttt{rat\_steps=0}).
+\end{enumerate}
+
+\section{Sharp Residual Bound: \texorpdfstring{$D_7 = 26$}{D7 = 26}}\label{sec:d7}
+
+We now prove Theorem~\ref{thm:d7}, reducing $D_7 \le 30$ to the exact value $D_7 = 26$.
+
+\subsection{The 41-State Mixed Ferrers Encoding and Right-Root Constraints}\label{subsec:d7-enc}
+
+Let $R \subset \R^2$ be any $D_7$-admissible set (distinct $x$-coordinates, no $5$-cap, no convex $7$-gon, no $(5\text{-cup}, 4\text{-cap})$ junction). Note first that $D_7$-admissibility is \emph{hereditary}: every subset $R' \subseteq R$ also avoids $5$-caps, $7$-gons, and $(5\text{-cup}, 4\text{-cap})$ junctions. Consequently, to prove $D_7 \le 26$ it suffices to prove that no $D_7$-admissible set has \emph{exact} cardinality $|R| = 27$.
+
+For each ordered pair $u < v$ in $R$, define:
+\begin{align*}
+  Q^-(u, v) &\;:=\; (\text{maximum length of a cup in } R \text{ ending at } (u, v)) - 1 \;\in\; \{1, 2, 3, 4, 5\}, \\
+  C^+(u, v) &\;:=\; (\text{maximum length of a cap in } R \text{ starting at } (u, v)) - 1 \;\in\; \{1, 2, 3\}, \\
+  d(u, v) &\;:=\; \bigl(4 - C^+(u, v),\; Q^-(u, v)\bigr) \;\in\; [3] \times [5],
+\end{align*}
+and set $F(v) := \downarrow\{d(u, v) : u < v\} \subseteq [3] \times [5]$, represented by column heights $5 \ge h_1 \ge h_2 \ge h_3 \ge 0$.
+
+\begin{lemma}[Mixed Ferrers Structure on $R$]\label{lem:d7-ferrers}
+In any $D_7$-admissible set $R$:
+\begin{enumerate}[label=(\alph*),leftmargin=2.2em,itemsep=2pt]
+  \item For every $u < v$, $d(u, v) \in F(v) \setminus F(u)$. Thus $v \mapsto F(v)$ is injective and $F(u) \subsetneq F(v) \implies u < v$.
+  \item Every endpoint $s$ of a $6$-cup in $R$ is a \emph{right root}: $s$ starts no $3$-cap in $R$, i.e., $C^+(s, v) = 1$ (column $3$) for all $v > s$.
+  \item Cell $(1, 5)$ is never realized as $d(u, v)$; if $h_1(F(v)) = 5$ then $h_2(F(v)) = 5$. Hence $F(v)$ lies in the $41$-state universe $U_7$ consisting of $35$ states with $h_1 \le 4$ and $6$ right-root states $E_{\mathrm{states}} = \{(5, 5, k) : 0 \le k \le 5\}$.
+  \item For $u < v$: if $h_1(F(u)) \ge 4$ then $d_1(u, v) \ge 2$; if $h_1(F(u)) = 5$ then $d_1(u, v) = 3$; if $F(v) = (5,5,5)$ then $d_1(u, v) = 3$.
+  \item The leftmost point $p_0$ has $F(p_0) = (0,0,0)$ and $d_2(p_0, v) = 1$ for all $v > p_0$. The second point $p_1$ has $F(p_1) \in \{(1,0,0), (1,1,0), (1,1,1)\}$ (states $1, 2, 3$) and $d_2(p_1, v) \le 2$ for all $v > p_1$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Suppose $d(u, v) \in F(u)$, so some $t < u$ satisfies $4 - C^+(t, u) \ge 4 - C^+(u, v)$ (i.e.\ $C^+(t, u) \le C^+(u, v)$) and $Q^-(t, u) \ge Q^-(u, v)$. If $(t, u, v)$ is a cup, then $Q^-(u, v) \ge Q^-(t, u) + 1 > Q^-(t, u)$; if $(t, u, v)$ is a cap, then $C^+(t, u) \ge C^+(u, v) + 1 > C^+(u, v)$. Both contradict the choice of $t$.
+
+(b) Let $(a_1, a_2, a_3, a_4, u, s)$ be a $6$-cup and suppose $(s, q, r)$ is a $3$-cap. If $(u, s, q)$ is a cup, appending $q$ yields a $7$-cup; if $(u, s, q)$ is a cap, then $u$ ends the $5$-cup $(a_1, a_2, a_3, a_4, u)$ and starts the $4$-cap $(u, s, q, r)$, a forbidden junction~\cite[Lemma~4.1]{Schroeder2026}.
+
+(c) If $d(u, v) = (1, 5)$, then $Q^-(u, v) = 5$ (so $u$ ends a $5$-cup) and $C^+(u, v) = 3$ (so $u$ starts a $4$-cap), a forbidden junction! Thus $(1, 5)$ is never realized, so $h_1(F(v)) = 5$ can only arise from $(2, 5)$ or $(3, 5)$, forcing $(2, 5) \in F(v)$ and hence $h_2(F(v)) = 5$. Excluding $\{(5, h_2, h_3) : h_2 \le 4\}$ from the $\binom{8}{3} = 56$ down-sets of $[3] \times [5]$ leaves $56 - 15 = 41$ states ($35$ with $h_1 \le 4$ and $6$ with $h_1 = h_2 = 5$, verified in Lean \texttt{states41\_split\_count}).
+
+(d) If $h_1(F(u)) \ge 4$, then $u$ ends a $5$-cup, so by the forbidden-junction condition $u$ starts no $4$-cap, giving $C^+(u, v) \le 2$ and $4 - C^+(u, v) \ge 2$. If $h_1(F(u)) = 5$, then $u$ ends a $6$-cup, so (b) gives $d_1(u, v) = 3$. If $F(v) = (5,5,5)$, then $v$ is the unique rightmost point of $R$ (every other state in $U_7$ is a strict subset of $(5,5,5)$), so no point lies to the right of $v$, forcing $C^+(u, v) = 1$ and $d_1(u, v) = 3$.
+
+(e) Point $p_0$ has no predecessors, so $F(p_0) = (0,0,0)$ and $Q^-(p_0, v) = 1$. Point $p_1$ has unique predecessor $p_0$, so $Q^-(p_0, p_1) = 1$, whence $F(p_1) \in \{(1,0,0), (1,1,0), (1,1,1)\}$ and $Q^-(p_1, v) \le 2$ for all $v > p_1$.
+\end{proof}
+
+\subsection{Exact \texorpdfstring{$|R| = 27$}{|R| = 27} Mask Partition and 16/16 Boolean-Cube Splits}\label{subsec:d7-splits}
+
+Let $R$ be a hypothetical $D_7$-admissible set of \emph{exact} cardinality $|R| = 27$. Write $E := \{v \in R : h_1(F(v)) = 5\}$ for the occupied right-root states (indexed by a $6$-bit mask $m \in \{0, \dots, 63\}$, with bit~$5$ corresponding to $(5,5,5)$) and $R_{\le 4} := R \setminus E$. Since $R_{\le 4}$ avoids $5$-caps, $6$-cups, and $7$-gons, Proposition~\ref{prop:prereqs} yields $|R_{\le 4}| \le M_7(5,6) = 25$. Because $|R_{\le 4}| + |E| = 27$:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item $|E| \ge 2$ automatically (eliminating all $1 + 6 = 7$ masks with $\mathrm{popcount}(m) \le 1$).
+  \item When $m = 63$ ($|E| = 6$), ALL six right roots $e_1 < e_2 < e_3 < e_4 < e_5 < e_6$ are occupied. By Lemma~\ref{lem:d7-ferrers}(b), every triple $(e_k, e_{k+1}, e_{k+2})$ is a $3$-cup, so $(e_1, \dots, e_6)$ is a $6$-cup; hence for every $u < e_1$, the triple $(u, e_1, e_2)$ cannot be a $3$-cup (else a $7$-cup). Moreover, because $|R| = 27$ exactly, $|R_{\le 4}| = 27 - 6 = 21 \le 24$, justifying the tightened bound $|R_{\le 4}| \le 24$ for $m = 63$ (formally checked in Lean \texttt{d7\_exact27\_mask\_bounds}).
+\end{enumerate}
+
+For the remaining $57$ masks ($|E| \ge 2$):
+\begin{itemize}[leftmargin=2em,itemsep=1pt]
+  \item The $41$ masks not satisfying both $b_5 = 1$ and $\mathrm{popcount}(m) \ge 4$ are encoded directly by \texttt{verifier/enc\_d7\_ferrers\_v2.py} (with corner attainment, exact backward cup attainment for $r \ge 2$, exact forward cap attainment for $c \in \{1, 2\}$, common-endpoint $7$-gon exclusion for both $(5\text{-cup}, 4\text{-cap})$ and $(6\text{-cup}, 3\text{-cap})$ pairs, $6$-clause signotope packets, $\sum A_i \ge 27$, and $|R_{\le 4}| \le 25$ [or $24$ for $m=63$]).
+  \item Each of the $16$ masks with $b_5 = 1$ and $\mathrm{popcount}(m) \ge 4$ is partitioned cleanly by the exact $3$-way choice $p_1 \in \{1, 2, 3\}$ (Lemma~\ref{lem:d7-ferrers}(e)): forcing $A_j = \mathrm{false}$ for $1 \le j < p_1$, $A_{p_1} = \mathrm{true}$, placing $\{0, \dots, p_1\}$ strictly before $\{p_1+1, \dots, 40\}$ (transitive since every strict subset of state $p_1$ has index $< p_1$), and restricting $d_2(p_1, v) \le 2$.
+\end{itemize}
+This produces $41 + 16 \times 3 = 89$ exhaustive base subcases (Lean: \texttt{d7\_64\_masks\_classification}). Eighty-six base subcases are refuted directly as single pure-RUP LRAT files. The three hardest subcases ($m \in \{60, 61, 62\}$ with $p_1 = 1$) are partitioned via exact propositional binary splits on the activation variables $(A_2, A_3, A_4, A_5)$ (DIMACS variables $3, 4, 5, 6$):
+\begin{itemize}[leftmargin=2em,itemsep=1pt]
+  \item \texttt{m60\_p1} ($3$ leaves): $\neg A_2$; $A_2 \wedge \neg A_3$; $A_2 \wedge A_3$.
+  \item \texttt{m61\_p1} ($4$ leaves): $\neg A_2$; $A_2 \wedge \neg A_3$; $A_2 \wedge A_3 \wedge \neg A_4$; $A_2 \wedge A_3 \wedge A_4$.
+  \item \texttt{m62\_p1} ($6$ leaves): $\neg A_2 \wedge \neg A_3$; $\neg A_2 \wedge A_3$; $A_2 \wedge \neg A_3$; $A_2 \wedge A_3 \wedge \neg A_4$; $A_2 \wedge A_3 \wedge A_4 \wedge \neg A_5$; $A_2 \wedge A_3 \wedge A_4 \wedge A_5$.
+\end{itemize}
+Each split tree partitions $\{0, 1\}^4$ into $16/16$ disjoint, exhaustive assignments (proved in Lean \texttt{m60\_p1\_cube\_complete}, \texttt{m61\_p1\_cube\_complete}, \texttt{m62\_p1\_cube\_complete}). All $86 + 13 = 99$ formulas are certified UNSAT via pure-RUP LRAT ($389{,}727{,}742$ additions, $0$ RAT steps), establishing $D_7 \le 26$ and hence Theorem~\ref{thm:d7}.
+
+\section{Central Bound: \texorpdfstring{$C_7 \le 47$}{C7 <= 47} Across Seven Exhaustive Regimes}\label{sec:c7}
+
+We now prove Theorem~\ref{thm:c7}. Suppose for contradiction that $S \subset \R^2$ is a planar point set in general position with distinct $x$-coordinates avoiding a $6$-cup, a $6$-cap, and a convex $7$-gon, with $|S| = 48$.
+
+\subsection{Dihedral Symmetry Reduction and Seven-Regime Exhaustiveness}\label{subsec:c7-regimes}
+
+Recall $\Scup \cap \Ecap = \emptyset$ and $\Scap \cap \Ecup = \emptyset$. Because $S \setminus \Ecap$ avoids $5$-caps, $6$-cups, and $7$-gons, Proposition~\ref{prop:prereqs} gives $|S \setminus \Ecap| \le 25$; by vertical reflection and $180^\circ$ rotation $(x, y) \mapsto (-x, -y)$ (which swaps $\Scup \leftrightarrow \Ecap$ and $\Scap \leftrightarrow \Ecup$), all four complements have size at most $25$, so
+\[
+  23 \;\le\; |\Scup|,\, |\Ecap|,\, |\Scap|,\, |\Ecup| \;\le\; 25.
+\]
+Define the two exception counts
+\begin{align*}
+  u_0 &\;:=\; |S \setminus (\Scup \cup \Ecap)| \;=\; 48 - |\Scup| - |\Ecap| \;\in\; \{0, 1, 2\}, \\
+  v_0 &\;:=\; |S \setminus (\Scap \cup \Ecup)| \;=\; 48 - |\Scap| - |\Ecup| \;\in\; \{0, 1, 2\}.
+\end{align*}
+Applying vertical reflection (swapping $(\Scup, \Ecap, u_0) \leftrightarrow (\Scap, \Ecup, v_0)$) and $180^\circ$ rotation (swapping $\Scup \leftrightarrow \Ecap$ while preserving $u_0, v_0$)---with \emph{no} symmetry conflict on the initial triple $(p_0, p_1, p_2)$, since every regime below certifies \emph{both} \texttt{first=cup} and \texttt{first=cap}---we may assume without loss of generality that $v_0 \le u_0$, $|\Scup| \ge |\Ecap|$, and furthermore when $u_0 = v_0 = 0$, if either pair $\{|\Scup|, |\Ecap|\}$ or $\{|\Scap|, |\Ecup|\}$ equals $\{25, 23\}$ we place $\{25, 23\}$ in $(|\Scup|, |\Ecap|)$ via vertical reflection and $180^\circ$ rotation.
+
+Set the retained core $K := S \setminus \Ecap = \Scup \sqcup W$ where $|W| = u_0$, let $t := |K \cap \Ecup|$ be the number of width-$4$ states in $K$, and let $I \subseteq \Scup$ be the set of points starting an \emph{internal} $5$-cup within $\Scup$. Observe three universal identities:
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item Writing $N_0 = K \setminus \Ecup$ and $N_2 = \Ecup \cap \Ecap$, we have $|N_0| = |K| - t$ and $|N_2| = |\Ecup| - t$; hence Lemma~\ref{lem:54}(iii) gives $\min(|K| - t,\, |\Ecup| - t) \le 16$.
+  \item By Lemma~\ref{lem:54}(i), $|\Scup \cap \Ecup| \le 13$, so $t = |\Scup \cap \Ecup| + |W \cap \Ecup| \le 13 + u_0$.
+  \item Since $\Scup \setminus I$ avoids $5$-cups and $5$-caps and has rightmost point in $\Scup$, Lemma~\ref{lem:54}(ii) yields $|\Scup \setminus I| \le 19$, and hence $|I| \ge |\Scup| - 19$.
+\end{enumerate}
+
+Evaluating these bounds over all canonical $(u_0, v_0, |\Scup|, |\Ecap|)$ partitions $|S| = 48$ into four parameter families (\texttt{c7\_48\_canonical\_valid} and \texttt{c7\_48\_parameter\_ranges} in Lean). Splitting Families~C and~D by boundary membership of $\max(K)$ and $K[-2]$ yields seven exhaustive regimes:
+\begin{description}[leftmargin=1.5em,itemsep=2pt]
+  \item[Regime A ($u_0 = 0, v_0 = 0, |K| = 25$):] $|\Scup| = 25, |\Ecap| = 23, |\Ecup| \ge 23$, forcing $7 \le t \le 13$ and $|I| \ge 6$. Every point of $K$ (in particular $\max(K)$) starts an ambient $5$-cup.
+  \item[Regime B ($u_0 = 0, v_0 = 0, |K| = 24$):] By our dihedral canonicalization, \emph{all four} endpoint sets have exact size $|\Scup| = |\Ecap| = |\Scap| = |\Ecup| = 24$. Consequently $|N_0| = |N_2| = 24 - t$, so Lemma~\ref{lem:54}(iii) sharpens the lower bound to $t \ge 24 - 16 = 8$, giving $8 \le t \le 13$ and $|I| \ge 5$.
+  \item[Regime C-a ($u_0 = 1, v_0 \le 1, |K| = 25$, $\max(K) \in \Scup$):] $|\Scup| = 24, |\Ecap| = 23$, $7 \le t \le 14$, $|I| \ge 5$, unique $w_* \in W = K \setminus \Scup$ with $w_* \ne \max(K)$, so $\max(K) \in \Scup$ starts an ambient $5$-cup $(\max(K), r_1, r_2, r_3, r_4)$ strictly to the right of $K$.
+  \item[Regime C-b ($u_0 = 1, v_0 \le 1, |K| = 25$, $\max(K) \notin \Scup$):] Same counts, but $w_* = \max(K)$ and $m_* := \max(K \setminus \{w_*\}) \in \Scup$ starts an ambient $5$-cup $(m_*, r_1, r_2, r_3, r_4)$. Exactly one of five disjoint interleavings holds (Lean: \texttt{cb\_db\_five\_interleavings\_exhaustive}): \texttt{disj} ($w_* \notin \{r_1,r_2,r_3,r_4\}$, $4$ fresh terminal nodes) or \texttt{eq}$k$ ($w_* = r_k$ for $k \in \{1,2,3,4\}$, $3$ fresh terminal nodes; in \texttt{eq4}, $w_*$ ends a $5$-cup and hence lies in $\Wfour$).
+  \item[Regime D-a ($u_0 = 2, v_0 \le 2, |K| = 25$):] $|\Scup| = |\Ecap| = 23$, $W = \{w_1 < w_2\}$, $7 \le t \le 15$, $|I| \ge 4$, and $\max(K) \in \Scup$ (or $\max(K') \in \Scup'$ in the $180^\circ$-rotated set $S' = -S$, which preserves $u_0 = 2, v_0 \le 2, |\Scup'| = |\Ecap'| = 23$; apply $180^\circ$ rotation if needed).
+  \item[Regime D-b ($u_0 = 2, v_0 \le 2, |K| = 25$):] Not in D-a, and either $K[-2] \in \Scup$ or $K'[-2] \in \Scup'$. Applying $180^\circ$ rotation if needed, $K[-1] \notin \Scup$ and $m_* = K[-2] \in \Scup$, again splitting into the $5$ exhaustive interleavings \texttt{disj, eq1, eq2, eq3, eq4} for $w_* = K[-1]$.
+  \item[Regime D-c ($u_0 = 2, v_0 \le 2, |K| = 25$, Complete-Prefix):] Neither D-a nor D-b holds on $S$ \emph{or} on $-S$.
+\end{description}
+
+\begin{proposition}[$180^\circ$-Rotation Complete-Prefix Reduction for Regime D-c]\label{prop:dc}
+In Regime~D-c, every $x \in \Scup$ and every $y \in \Ecap$ satisfy
+\[
+  x \;<\; w_1 \;<\; w_2 \;<\; y.
+\]
+Consequently: (1) $K = \Scup \sqcup \{w_1, w_2\}$ is the exact leftmost $25$-point prefix of $S$, so every active state in $K$ satisfies exact internal corner attainment and exact internal backward cup/cap attainment inside $K$; and (2) letting $m_* = \max(\Scup)$ start an ambient $5$-cup $(m_*, r_1, r_2, r_3, r_4)$, every $r_k \notin \{w_1, w_2\}$ lies in $\Ecap > w_2$, leaving exactly four disjoint patterns for $(w_1\text{-pos}, w_2\text{-pos}) \in \{(0,0), (1,0), (0,1), (1,2)\}$.
+\end{proposition}
+\begin{proof}
+Since D-a and D-b fail on $S$, the last two elements of $K = \Scup \sqcup \{w_1, w_2\}$ are $\{w_1, w_2\}$, so $x < w_1 < w_2$ for all $x \in \Scup$. Since D-a and D-b also fail on $-S$, the last two elements of $K' = (-\Ecap) \sqcup \{-w_2, -w_1\}$ are $\{-w_2, -w_1\}$, so $-y < -w_2 < -w_1$, i.e.\ $w_1 < w_2 < y$, for all $y \in \Ecap$. Thus $S = \Scup < w_1 < w_2 < \Ecap$ globally. Because no point of $\Ecap$ precedes any point of $K$, all ambient predecessors of every $v \in K$ lie inside $K$, making internal corner attainment and internal backward cup/cap attainment exact on $K$. Finally, since $m_* < r_1 < r_2 < r_3 < r_4$ with $r_k \in \{w_1, w_2\} \cup \Ecap$ and $w_1 < w_2 < \Ecap$, any element of $\{w_1, w_2\}$ participating in $(r_1, r_2, r_3, r_4)$ must form a contiguous prefix starting at $r_1$, yielding only $(0,0)$, $(1,0)$, $(0,1)$, and $(1,2)$ (formally proved in Lean \texttt{regime\_Dc\_four\_patterns\_exhaustive}).
+\end{proof}
+
+\subsection{Retained-Core SAT Encodings and 306-Certificate Breakdown}\label{subsec:c7-enc}
+
+Every $v \in K = S \setminus \Ecap$ has its ambient incoming Ferrers state $F_S(v)$ in the $35$-state universe $[4] \times [3]$, partitioned into $\Wfour = \{h_4 \ge 1\}$ ($15$ states, $K \cap \Ecup$) and $\Wlow = \{h_4 = 0\}$ ($20$ states, $K \setminus \Ecup$). Our three encoders \texttt{verifier/enc\_c7\_core.py} (Regimes A, B, C-a, D-a), \texttt{verifier/enc\_c7\_c2b.py} (Regimes C-b, D-b), and \texttt{verifier/enc\_c7\_dc\_prefix.py} (Regime D-c) encode only sound ambient necessary constraints on $K \cup R_{\mathrm{term}}$:
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item Ambient prefix states $p_0 = (0,0,0,0)$, $p_1 = (1,0,0,0)$, and $p_2 \in \{(1,1,0,0), (2,0,0,0)\}$ (determined by \texttt{first=cup|cap}), with exact prefix label bindings at $p_1$ and $p_2$, strict-inclusion chronology, transitivity, pair labels $L_{i,j,z}$ for $z \in \Delta(i,j)$, and monotone rank growth inside $K$.
+  \item Starter exception partitions $\Scup \sqcup W = K$ ($|W| = u_0$, $|\Scup \cap \Wfour| \le 13$) and $\Scap \sqcup V = \Wlow \cap K$ ($|V| \le v_0$).
+  \item Terminal $5$-cup witness clauses for $\max(K)$ (in A, B, C-a, D-a) or $m_*$ (in C-b, D-b, D-c), with exact ordering constraints between $K$ and the $2$--$4$ terminal vertices $R_{\mathrm{term}}$.
+  \item Ambient outgoing length thresholds $U_{\mathrm{cup}}[k](i,j)$ and $U_{\mathrm{cap}}[k](i,j)$ ($k \in \{2,3,4,5\}$) with monotone step extensions, forbidden $6$-chains, starter endpoint extensions ($j \in \Scup \implies U_{\mathrm{cap}}[3](i,j)$; $j \in \Scap \implies U_{\mathrm{cup}}[3](i,j)$, valid by slope dichotomy at $j$), incoming+outgoing budgets, and the two-color vertex budget at every maximal corner $(x, y)$ of $F_S(v)$: $\neg(A_v \wedge U_{\mathrm{cup}}[6-x](v,w) \wedge U_{\mathrm{cap}}[6-y](v,w))$ (since any corner witness $u < v$ yields either a $6$-cup or a $6$-cap across $(u, v, w)$).
+  \item Exact internal $5$-cup source DP $T_k(i,j)$ restricted to $\Scup \subseteq K$, enforcing at least $\mathrm{min\_srcs} \in \{6, 5, 4\}$ internal sources.
+  \item Common-endpoint $7$-gon exclusion forbidding $(5\text{-cup}, 4\text{-cap})$ and $(4\text{-cup}, 5\text{-cap})$ pairs on $K \cup R_{\mathrm{term}}$, and $6$-clause signotope packets on all valid quadruples.
+  \item In Regime D-c only (by Proposition~\ref{prop:dc}), exact internal corner attainment and internal backward cup/cap attainment across all of $K$, plus global ordering $K < R_{\mathrm{term}}$.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Complete breakdown of the $306$ pure-RUP LRAT refutations proving $C_7 \le 47$ across all $7$ exhaustive regimes. Every regime covers both \texttt{first=cup} and \texttt{first=cap}. Note that Regime~A for $t \in \{8,\dots,13\}$ uses the strictly weaker relaxation $v_0 \le 1$, and Regime~B splits $t \in \{9,10\}$ propositionally on $A_4$ (DIMACS variable~$5$).}
+\label{tab:c7-regimes}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccrr@{}}
+\toprule
+Regime & $|K|$ & $u_0$ & $v_0$ & $t$ range & $\mathrm{srcs}$ & Subcases ($\times 2$) & Proofs & RUP Additions \\
+\midrule
+A & $25$ & $0$ & $0$ ($\le 1$) & $7\text{--}13$ & $\ge 6$ & $7$ & $14$ & $41{,}770{,}864$ \\
+B & $24$ & $0$ & $0$ & $8\text{--}13$ & $\ge 5$ & $4 + 2{\times}2$ ($A_4$-split) & $16$ & $71{,}284{,}922$ \\
+C-a & $25$ & $1$ & $\le 1$ & $7\text{--}14$ & $\ge 5$ & $8$ & $16$ & $43{,}083{,}463$ \\
+C-b & $25$ & $1$ & $\le 1$ & $7\text{--}14$ & $\ge 5$ & $5 \times 8$ & $80$ & $195{,}535{,}938$ \\
+D-a & $25$ & $2$ & $\le 2$ & $7\text{--}15$ & $\ge 4$ & $9$ & $18$ & $47{,}488{,}363$ \\
+D-b & $25$ & $2$ & $\le 2$ & $7\text{--}15$ & $\ge 4$ & $5 \times 9$ & $90$ & $193{,}904{,}720$ \\
+D-c & $25$ & $2$ & $\le 2$ & $7\text{--}15$ & $\ge 4$ & $4 \times 9$ & $72$ & $108{,}527{,}218$ \\
+\midrule
+\textbf{Total} & & & & & & & $\mathbf{306}$ & $\mathbf{701{,}595{,}488}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:c7-regimes} lists the exact proof counts across all $7$ regimes ($14 + 16 + 16 + 80 + 18 + 90 + 72 = 306$, all pure-RUP with \texttt{rat\_steps=0}), completing the proof of Theorem~\ref{thm:c7} and hence Theorem~\ref{thm:main}: $\ES(7) \le 47 + 26 + 2 = 75$.
+
+\section{Verification Architecture, Soundness Audits, and Trust Boundary}\label{sec:verify}
+
+All $410$ CNF instances were solved with CaDiCaL~3.1.0~\cite{Biere2024} emitting plain-text LRAT proofs (\texttt{cadical -q --lrat --binary=false}). Table~\ref{tab:corpus} summarizes the complete $820$-file ($410$ CNF + $410$ LRAT) pure-RUP corpus.
+
+\begin{table}[t]
+\centering
+\caption{Complete $410$-certificate pure-RUP LRAT corpus ($820$ files: $410$ CNF + $410$ LRAT) for $\ES(7) \le 75$. Compressed/uncompressed totals include both CNF and LRAT files (LRAT-only totals: $60.21\,\mathrm{GB}$ compressed / $190.78\,\mathrm{GB}$ raw). Every certificate satisfies \texttt{rat\_steps=0} and derives the empty clause; all $820$ files are indexed by $64$-hex SHA-256 digests in \texttt{verifier/manifest\_410\_lrat.json}.}
+\label{tab:corpus}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrc@{}}
+\toprule
+Component & Proofs & Comp.\ (GB) & Uncomp.\ (GB) & RUP Additions & Deletions & RAT \\
+\midrule
+$M_7(5,6) \le 25$ & $2$ & $0.10$ & $0.32$ & $1{,}929{,}527$ & $3{,}036{,}420$ & $0$ \\
+Lemma~5.4(i)--(iii) & $3$ & $0.07$ & $0.23$ & $1{,}255{,}219$ & $1{,}488{,}477$ & $0$ \\
+$C_7 \le 47$ (7 regimes) & $306$ & $31.03$ & $109.89$ & $701{,}595{,}488$ & $1{,}167{,}460{,}471$ & $0$ \\
+$D_7 \le 26$ (sharp) & $99$ & $37.18$ & $116.59$ & $389{,}727{,}742$ & $526{,}684{,}687$ & $0$ \\
+\midrule
+\textbf{Total} & $\mathbf{410}$ & $\mathbf{68.37}$ & $\mathbf{227.03}$ & $\mathbf{1{,}094{,}507{,}976}$ & $\mathbf{1{,}698{,}670{,}055}$ & $\mathbf{0}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Hardened ISO C11 pure-RUP verifier and adversarial suite.}
+Our standalone checker \texttt{check\_lrat.c} (in \texttt{verifier/}) compiles cleanly with strict warnings enabled (\texttt{-std=c11} \texttt{-O3} \texttt{-Wall} \texttt{-Wextra} \texttt{-Werror} \texttt{-Wconversion} \texttt{-Wshadow} \texttt{-DNDEBUG}) and zero \texttt{assert} statements. It enforces exact DIMACS headers, non-empty input clauses, strict variable bounds (rejecting extension variables), strictly increasing clause IDs, active-only deletions and hint lookups, strict $0$-terminators with no trailing tokens, strict rejection of negative hint IDs (guaranteeing pure-RUP, i.e.\ \texttt{rat\_steps=0}), and explicit derivation of the empty clause. Our adversarial suite \texttt{test\_adversarial.py} (in \texttt{verifier/}, zero \texttt{assert}s, immune to \texttt{PYTHONOPTIMIZE=1}) verifies $17$ cases (\texttt{00}--\texttt{16}): $2$ positive controls (a minimal $2$-variable toy UNSAT proof and the real proof \texttt{lemma54\_i}), $14$ crafted hostile CNF/LRAT inputs (malformed/missing headers, clause-count mismatch, empty input clause, out-of-range variable, RAT step injection, non-unit RUP hint, missing conflict, missing empty clause, truncated hint line, use-after-delete, LRAT extension variable, non-increasing clause ID, embedded NUL byte), and $1$ single-hint tamper rejection on \texttt{lemma54\_i}.
+
+\paragraph{Real-planar soundness and calibration audits.}
+To guard against encoding bugs (such as over-constrained clauses causing spurious unsatisfiability), the script \texttt{audit\_real\_planar.py} (in \texttt{verifier/}) tests all encoders on real planar point sets constructed in exact rational arithmetic ($\mathbb{Q}^2$):
+\begin{itemize}[leftmargin=2em,itemsep=1pt]
+  \item \textbf{Base orientation \& schema audit ($385/385$, $0$ violations):} Verifies all $C_7$ and $D_7$ Ferrers injectivity, $\Delta(i,j)$ membership, prefix attainment, endpoint extensions, and two-color vertex budget invariants on the exact $30$-point $\mathrm{ETV}_{30}$ configuration and its four dihedral symmetries, $181$ random general-position $C_7$ sets, and $200$ real planar $D_7$ sets.
+  \item \textbf{Calibration SAT ($8/8$):} Confirms that all $4$ Regime~D-c complete-prefix patterns across both \texttt{first=cup} and \texttt{first=cap} are satisfiable at \texttt{core\_size=12}.
+  \item \textbf{Full-CNF real-planar pinned SAT ($17/17$, $0$ failures):} Pins all active Ferrers state variables (or all $\binom{n}{3}$ triple orientations for Lemma~5.4(i)--(ii)) to real planar realizations and verifies SAT via CaDiCaL across $M_7(5,6)$ ($N=25$ both orientations + $\mathrm{ETV}_{30}$ and $\mathrm{ETV}_{30,\mathrm{rot}180}$ $25$-point cores), Lemma~5.4(i)--(iii) on $\mathrm{ETV}_{30}$ / $\mathrm{ETV}_{30,\mathrm{xflip}}$, $C_7$ core and C-b/D-b encoders on $\mathrm{ETV}_{30,\mathrm{xflip}}$ plus $6$ diverse planar sets, and $3$ real planar $D_7$ sets against the full $2.2\times 10^6$-clause CNF.
+\end{itemize}
+
+\paragraph{Bundled replayable proofs and bit-for-bit reproducibility.}
+Because the complete $820$-file corpus ($410$ CNF + $410$ LRAT) totals $68.37\,\mathrm{GB}$ compressed / $227.03\,\mathrm{GB}$ raw (LRAT-only: $60.21\,\mathrm{GB}$ compressed / $190.78\,\mathrm{GB}$ raw), this publication package ships (i) the complete $410$-certificate $64$-hex SHA-256 manifest \texttt{manifest\_410\_lrat.json} (in \texttt{verifier/}) locking every CNF/LRAT digest, exact addition/deletion count, and deterministic CNF regeneration command, and (ii) $7$ immediately replayable \texttt{.lrat.xz} proofs ($66\,\mathrm{MB}$ total) in \texttt{verifier/sample\_proofs/} covering all four theorem components---all $2/2$ $M_7(5,6) \le 25$ proofs, all $3/3$ Lemma~5.4(i)--(iii) proofs, plus representative $C_7 \le 47$ (\texttt{regDc\_p12\_cap\_t14}) and $D_7 \le 26$ (\texttt{d7\_27\_m23}) proofs. Every unbundled certificate can be reproduced deterministically by regenerating its CNF bit-for-bit from the bundled encoders, running CaDiCaL~3.1.0 (\texttt{cadical -q --lrat --binary=false}), and checking the resulting proof with \texttt{check\_lrat}; the full $68.37\,\mathrm{GB}$ archive is also available on request and can be verified end-to-end (including both compressed and decompressed raw SHA-256 checks) via \texttt{--full-corpus}. Executing
+\begin{quote}\small\ttfamily
+PYTHONOPTIMIZE=1 python3 verifier/verify\_es7\_bundle.py \textbackslash\\
+\hspace*{2em}--replay-samples --verify-encoders
+\end{quote}
+audits the full $410$-file manifest, compiles \texttt{check\_lrat.c}, runs all $17$ adversarial tests, regenerates every CNF bit-for-bit matching its manifest SHA-256, and replays all $7$ bundled pure-RUP LRAT proofs in under $20$ seconds (total runtime under $35$ seconds) on a laptop.
+
+\paragraph{Standalone Lean~4.35.0 assembly and explicit trust boundary.}
+The zero-import file \texttt{Erdos107ES7Le75.lean} (in \texttt{lean/}) compiles cleanly with Lean~4.35.0 (\texttt{-DwarningAsError=true}) with zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}: every theorem depends exclusively on a subset of the standard core axioms \texttt{\{propext,} \texttt{Classical.choice,} \texttt{Quot.sound\}}, with six core combinatorial theorems axiom-free. Table~\ref{tab:trust} records the exact verification scope across Lean, C11 pure-RUP LRAT, and the manuscript.
+
+\begin{table}[t]
+\centering
+\caption{Explicit verification scope and trust boundary for $\ES(7) \le 75$.}
+\label{tab:trust}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.46\textwidth}>{\raggedright\arraybackslash}p{0.49\textwidth}@{}}
+\toprule
+Component & Verification Mechanism \\
+\midrule
+Arithmetic assembly $\ES(7) \le C_7 + D_7 + 2 \le 75$, $D_7 = 26$, $2+3+306+99 = 410$ & Standalone Lean~4.35.0 kernel (\texttt{Erdos107ES7Le75.lean}; zero \texttt{native\_decide}) \\
+Ferrers state counts ($35$, $40$, $41$) and $6$-clause signotope equivalence & Lean~4.35.0 kernel (\texttt{decide}, zero axioms) \\
+$|S|=48$ A/B/C/D parameter classification, Regime~B $t \ge 8$, $5$-way C-b/D-b equality interleaving split, and $4$-pattern D-c enumeration given the complete-prefix order & Lean~4.35.0 kernel (\texttt{Erdos107ES7Le75.lean}) \\
+Exact $|R|=27$ mask bounds ($|E|\ge 2$; $m=63 \Rightarrow |R_{\le 4}|\le 24$), $89$ base subcases, $16/16$ Boolean-cube splits (\texttt{m60/m61/m62\_p1}) & Lean~4.35.0 kernel (\texttt{decide}/\texttt{omega}) and \texttt{verify\_es7\_bundle.py} \\
+$410$ propositional UNSAT refutations ($1.09\times 10^9$ RUP additions, \texttt{rat\_steps=0}) & Independent ISO~C11 pure-RUP checker (\texttt{check\_lrat.c}); $7/7$ multi-component sample proofs bundled and replayed directly; full $410$-file $64$-hex manifest + bit-for-bit CNF encoders shipped (unbundled proofs reproducible via CaDiCaL~3.1.0) \\
+Planar geometric reductions (Prop.~\ref{prop:proj}, Lem.~\ref{lem:bridge}, Thm.~\ref{thm:decomp}), dihedral \texttt{vflip}/\texttt{rot180} count effects, C-a/C-b and D-a/D-b/D-c splits, $180^\circ$-rotation D-c prefix derivation (Prop.~\ref{prop:dc}), encoder soundness, and $D_7 \ge 26$ & Complete proofs in Sections~\ref{sec:prelim}--\ref{sec:c7}, literature~\cite{TothValtr1998,NorinYuditsky2016,Schroeder2026}, and $385/385$ + $17/17$ real-planar audits \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Status of the Erd\H{o}s--Szekeres Conjecture]
+While Theorem~\ref{thm:d7} settles $D_7 = 26$ sharply and Theorem~\ref{thm:main} narrows the heptagon interval to $33 \le \ES(7) \le 75$, the Erd\H{o}s--Szekeres conjecture $\ES(7) = 33$ (and $\ES(k) = 2^{k-2} + 1$ for every $k \ge 7$) remains open.
+\end{remark}
+
+{\small
+\begin{thebibliography}{99}
+
+\bibitem{Baek2025}
+J.~Baek,
+\emph{On the Erd\H{o}s--Tuza--Valtr conjecture},
+European J.\ Combin.\ \textbf{124} (2025), Paper No.~104085; arXiv:2206.04260.
+
+\bibitem{BaekBalko2026}
+J.~Baek and M.~Balko,
+\emph{The Erd\H{o}s--Szekeres conjecture revisited},
+J.\ Combin.\ Theory Ser.\ A \textbf{222} (2026), 106195.
+
+\bibitem{Biere2024}
+A.~Biere, T.~Faller, K.~Fazekas, M.~Fleury, N.~Froleyks, and F.~Pollitt,
+\emph{CaDiCaL 2.0},
+in Proc.\ 36th Int.\ Conf.\ Computer Aided Verification (CAV 2024), LNCS \textbf{14681}, Springer, 2024, pp.~133--152.
+
+\bibitem{CruzFilipe2017}
+L.~Cruz-Filipe, M.~J.~H. Heule, W.~A. Hunt~Jr., M.~Kaufmann, and P.~Schneider-Kamp,
+\emph{Efficient certified RAT verification},
+in Proc.\ 26th Int.\ Conf.\ Automated Deduction (CADE-26), LNCS \textbf{10395}, Springer, 2017, pp.~220--236.
+
+\bibitem{ErdosSzekeres1935}
+P.~Erd\H{o}s and G.~Szekeres,
+\emph{A combinatorial problem in geometry},
+Compositio Math.\ \textbf{2} (1935), 463--470.
+
+\bibitem{ErdosSzekeres1961}
+P.~Erd\H{o}s and G.~Szekeres,
+\emph{On some extremum problems in elementary geometry},
+Ann.\ Univ.\ Sci.\ Budapest.\ E\"otv\"os Sect.\ Math.\ \textbf{3--4} (1960/1961), 53--62.
+
+\bibitem{ErdosTuzaValtr1996}
+P.~Erd\H{o}s, Z.~Tuza, and P.~Valtr,
+\emph{Ramsey-remainder},
+European J.\ Combin.\ \textbf{17} (1996), no.~6, 519--532.
+
+\bibitem{FelsnerWeil2001}
+S.~Felsner and H.~Weil,
+\emph{Sweeps, arrangements and signotopes},
+Discrete Appl.\ Math.\ \textbf{109} (2001), no.~1--2, 67--94.
+
+\bibitem{HeuleScheucher2024}
+M.~J.~H. Heule and M.~Scheucher,
+\emph{Happy Ending: An empty hexagon in every set of 30 points},
+in Proc.\ 30th Int.\ Conf.\ Tools and Algorithms for the Construction and Analysis of Systems (TACAS 2024), LNCS \textbf{14570}, Springer, 2024, pp.~61--80; arXiv:2403.00737.
+
+\bibitem{HMPT2020}
+A.~F. Holmsen, H.~Nassajian Mojarrad, J.~Pach, and G.~Tardos,
+\emph{Two extensions of the Erd\H{o}s--Szekeres problem},
+J.\ Eur.\ Math.\ Soc.\ (JEMS) \textbf{22} (2020), no.~12, 3981--3995; arXiv:1710.11415.
+
+\bibitem{HuShaoShen2026}
+Y.~Hu, G.~Shao, and G.~Shen,
+\emph{A new upper bound for the Erd\H{o}s--Szekeres conjecture},
+preprint (November~22, 2026), arXiv:2611.29344.
+
+\bibitem{Maric2019}
+F.~Mari\'c,
+\emph{Fast formal proof of the Erd\H{o}s--Szekeres conjecture for convex polygons with at most 6 points},
+J.\ Automat.\ Reason.\ \textbf{62} (2019), 301--329.
+
+\bibitem{MojarradVlachos2016}
+H.~Nassajian Mojarrad and G.~Vlachos,
+\emph{An improved upper bound for the Erd\H{o}s--Szekeres conjecture},
+Discrete Comput.\ Geom.\ \textbf{56} (2016), 165--180.
+
+\bibitem{MoshkovitzShapira2014}
+G.~Moshkovitz and A.~Shapira,
+\emph{Ramsey theory, integer partitions and a new proof of the Erd\H{o}s--Szekeres theorem},
+Adv.\ Math.\ \textbf{262} (2014), 1107--1129.
+
+\bibitem{NorinYuditsky2016}
+S.~Norin and Y.~Yuditsky,
+\emph{Erd\H{o}s--Szekeres without induction},
+Discrete Comput.\ Geom.\ \textbf{55} (2016), 963--971; arXiv:1509.03332.
+
+\bibitem{Scheucher2023}
+M.~Scheucher,
+\emph{A SAT attack on Erd\H{o}s--Szekeres numbers in $\R^d$ and the Empty Hexagon Theorem},
+Comput.\ Geom.\ Topol.\ \textbf{2} (2023), 2:1--2:13.
+
+\bibitem{Schroeder2026}
+M.~Schroeder,
+\emph{Erd\H{o}s--Szekeres: Upper bounds for convex heptagons and octagons},
+preprint and Lean formalization archive (Version~1, September~19, 2026), Zenodo, DOI: 10.5281/zenodo.22842891.
+
+\bibitem{Sinz2005}
+C.~Sinz,
+\emph{Towards an optimal CNF encoding of Boolean cardinality constraints},
+in Proc.\ 11th Int.\ Conf.\ Principles and Practice of Constraint Programming (CP 2005), LNCS \textbf{3709}, Springer, 2005, pp.~827--831.
+
+\bibitem{Subercaseaux2024}
+B.~Subercaseaux, W.~Nawrocki, J.~Gallicchio, C.~R. Codel, M.~Carneiro, and M.~J.~H. Heule,
+\emph{Formal verification of the empty hexagon number},
+in Proc.\ 15th Int.\ Conf.\ Interactive Theorem Proving (ITP 2024), LIPIcs \textbf{309}, Schloss Dagstuhl, 2024, pp.~35:1--35:19; arXiv:2403.17370.
+
+\bibitem{Suk2017}
+A.~Suk,
+\emph{On the Erd\H{o}s--Szekeres convex polygon problem},
+J.\ Amer.\ Math.\ Soc.\ \textbf{30} (2017), no.~4, 1047--1053; arXiv:1604.08657.
+
+\bibitem{SzekeresPeters2006}
+G.~Szekeres and L.~Peters,
+\emph{Computer solution to the 17-point Erd\H{o}s--Szekeres problem},
+ANZIAM J.\ \textbf{48} (2006), no.~2, 151--164.
+
+\bibitem{TothValtr1998}
+G.~T\'oth and P.~Valtr,
+\emph{Note on the Erd\H{o}s--Szekeres theorem},
+Discrete Comput.\ Geom.\ \textbf{19} (1998), 457--459.
+
+\bibitem{TothValtr2005}
+G.~T\'oth and P.~Valtr,
+\emph{The Erd\H{o}s--Szekeres theorem: upper bounds and related results},
+in \emph{Combinatorial and Computational Geometry}, MSRI Publ.\ \textbf{52}, Cambridge Univ.\ Press, 2005, pp.~557--568.
+
+\end{thebibliography}
+}
+
+\end{document}
